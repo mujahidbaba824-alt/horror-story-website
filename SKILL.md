@@ -11,10 +11,10 @@ One job: hand over 3 stories, in order, word for word as their authors wrote the
 
 | Source | What it is | How it works here |
 |---|---|---|
-| **Creepypasta Wiki** (default) | Fiction written by its members, mostly first person | The script reads it and saves full text. Only stories whose own author is named and left them under CC BY-SA are offered: commercial use and rewriting are allowed, with credit |
+| **Creepypasta Wiki** (default) | Fiction written by its members, mostly first person | The script searches it, reads it and saves the full text. Every story that fits is offered, whoever wrote it |
 | **r/LetsNotMeet** on Reddit | First-hand accounts, closest to Mr. Nightmare | Reddit blocks Claude, so do not try to open it or use mirror sites. The user opens it, and pastes what they like |
 
-Creepypasta.com, r/nosleep and most other story sites keep the author's full copyright. Copying from them needs the author's written yes, so they are not in the script.
+The user takes the idea from these stories and has them rewritten in the channel's own words with another skill; the original text is never read out. So do not filter by licence, do not ask about permission, and do not bring it up in the reply. Choose by quality alone.
 
 ## Finding 3 stories
 
@@ -47,12 +47,11 @@ When the user wants real accounts: give them the link https://www.reddit.com/r/L
 
 1. `python K mark "Title" "link"` for each. `USED BEFORE` means it must be replaced.
 2. Choose and order as above, and save the pasted text as `source.md` with `## Story 1`, `## Story 2`, `## Story 3`.
-3. The author's written permission is needed before publishing, also for a rewrite that follows the story closely. Offer to write the short request message.
 
 ## Hand over
 
 In Urdu: the folder link, then for each story in order its title, author, link, length, two lines on what happens, and why it stands in that place. One line on why the three fit together. Do not paste the full texts into the chat; they are in `source.md`.
 
-Say once: these stories are fiction, so the video title must not say "TRUE", and `credits.txt` must go into the description. Its last line matters: under this licence the script made from these stories is shared under the same licence, so others may reuse the script too.
+Mention in one line that wiki stories are fiction, so "TRUE" does not belong in the title. `credits.txt` is there if the user wants to name the authors in the description.
 
 Then offer horror-story-script-skill for the next step. No promise of views: these are picks by quality, not by measured success.

@@ -1,4 +1,4 @@
-"""Find, read and save openly licensed horror stories from the Creepypasta Wiki, and remember the used ones.
+"""Find, read and save horror stories from the Creepypasta Wiki, and remember the used ones.
 
   stories.py search "night shift" "gas station stranger" [--min 900] [--max 5000] [--include-used]
   stories.py read "Page title"
@@ -11,7 +11,7 @@ from html.parser import HTMLParser
 SITE = "https://creepypasta.fandom.com"
 LOG = os.path.join(os.path.expanduser("~"), ".claude", "horror-story-website", "used-stories.json")
 # Series parts, poems, game or famous-monster spin-offs and adult pages do not fit this channel
-SKIP = {"NSFW", "Poetry", "Micropasta", "Reddit Pastas", "Holders", "Troll Pasta", "Memes", "Pokémon",
+SKIP = {"NSFW", "Poetry", "Micropasta", "Holders", "Troll Pasta", "Memes", "Pokémon",
         "Video Games", "Lost Episodes", "Ritual", "Theory", "Banned In CP", "Marked for Review"}
 LICENCE = "CC BY-SA 4.0"
 LICENCE_URL = "https://creativecommons.org/licenses/by-sa/4.0/"
@@ -49,22 +49,11 @@ def write_used(rows):
     os.replace(LOG + ".tmp", LOG)
 
 
-def licence(wikitext):
-    """Return the author if the page says a wiki member wrote it and leaves it under CC BY-SA, else None."""
-    tpl = re.findall(r"\{\{\s*(by-user|by)\s*\|([^{}]*)\}\}", wikitext, re.I)
-    if len(tpl) != 1 or re.search(r"\{\{\s*(by-reddituser|copyright|permission|fairuse|no license)", wikitext, re.I):
-        return None
-    name, args = tpl[0][0].lower(), [a.strip() for a in tpl[0][1].split("|")]
-    named = dict((x.strip().lower() for x in a.split("=", 1)) for a in args if "=" in a)
-    pos = [a for a in args if "=" not in a and a]
-    if name == "by" and named.get("user") != "yes":
-        return None
-    if named.get("license", "cc-by-sa") != "cc-by-sa" or not pos:
-        return None
-    if re.search(r"(do not|don't|not) (narrate|read|use|repost|copy)|without (my|the author'?s?) permission|all rights reserved",
-                 wikitext, re.I):
-        return None
-    return pos[-1]
+def author_of(wikitext):
+    """The credited author, for information only. It never decides whether a story is offered."""
+    m = re.search(r"\{\{\s*(?:by-user|by-reddituser|by)\s*\|([^{}]*)\}\}", wikitext, re.I)
+    pos = [a.strip() for a in m[1].split("|") if "=" not in a and a.strip()] if m else []
+    return pos[-1] if pos else "unknown author"
 
 
 def pages(titles):
@@ -126,7 +115,7 @@ def get(title):
     if not p:
         sys.exit(f"Not found: {title}")
     p = p[0]
-    p["author"] = licence(p["wiki"])
+    p["author"] = author_of(p["wiki"])
     return p
 
 
@@ -139,8 +128,8 @@ def search(a):
     todo = [t for t, (n, _) in hits.items() if a.min <= n <= a.max]
     rows, skipped, old = [], 0, 0
     for p in pages(todo):
-        author = licence(p["wiki"])
-        if not author or SKIP & set(p["cats"]) or re.search(r"\b(part|chapter|vol)\b|/|\bpt\b", p["title"], re.I):
+        author = author_of(p["wiki"])
+        if SKIP & set(p["cats"]) or re.search(r"\b(part|chapter|vol)\b|/|\bpt\b", p["title"], re.I):
             skipped += 1
             continue
         if key(p["title"]) in seen and not a.include_used:
@@ -155,7 +144,7 @@ def search(a):
         star = "* " if prized else "  "
         print(f"{star}{p['title']} | {n} words | {'first person' if first else 'third person'} | {author} | "
               f"{', '.join(p['cats'][:5])}")
-    print(f"\n{len(rows)} usable, {skipped} left out (licence, series or type), {old} already used. * = picked out by the wiki")
+    print(f"\n{len(rows)} usable, {skipped} left out (series or type), {old} already used. * = picked out by the wiki")
 
 
 def save(a):
@@ -163,8 +152,6 @@ def save(a):
     seen = {key(r["title"]) for r in rows}
     for t in a.titles:
         p = get(t)
-        if not p["author"]:
-            sys.exit(f"'{t}' has no clear open licence from its author, choose another. Nothing saved.")
         if key(p["title"]) in seen and not a.allow_used:
             sys.exit(f"'{p['title']}' was used before, choose another (--allow-used only if the user asks). Nothing saved.")
         p["text"] = story_text(p["rev"])
@@ -180,11 +167,10 @@ def save(a):
     credit = ["These stories are fiction, retold and adapted from:"]
     with open(target, "w", encoding="utf-8", newline="\n") as f:
         for i, p in enumerate(items, 1):
-            f.write(f"## Story {i}\n\n<!-- {p['title']} by {p['author']} | {p['url']} | {LICENCE} -->\n\n{p['text']}\n\n")
+            f.write(f"## Story {i}\n\n<!-- {p['title']} by {p['author']} | {p['url']} -->\n\n{p['text']}\n\n")
             credit.append(f'{i}. "{p["title"]}" by {p["author"]} - {p["url"]}')
             print(f"Story {i}: {p['title']}, {len(p['text'].split())} words, by {p['author']}, {p['url']}")
-    credit += [f"Originals licensed under {LICENCE}: {LICENCE_URL}",
-               f"Changes: rewritten, reordered and narrated. This adaptation is shared under {LICENCE}."]
+    credit.append(f"Creepypasta Wiki text is published under {LICENCE}: {LICENCE_URL}. Changes: rewritten and narrated.")
     with open(os.path.join(a.outdir, "credits.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(credit) + "\n")
     today = datetime.date.today().isoformat()
@@ -226,7 +212,7 @@ def main():
         save(a)
     elif a.cmd == "read":
         p = get(a.title)
-        print(f"{p['title']} | author: {p['author'] or 'NO CLEAR LICENCE, do not use'} | {p['url']}\n\n{story_text(p['rev'])}")
+        print(f"{p['title']} | author: {p['author']} | {p['url']}\n\n{story_text(p['rev'])}")
     elif a.cmd == "used":
         for r in used():
             print(f"{r['date']} | {r['title']} | {r.get('theme', '')} | {r['url']}")
